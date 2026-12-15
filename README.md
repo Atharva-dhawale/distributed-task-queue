@@ -274,7 +274,5 @@ LOG_LEVEL=INFO
 - Add authentication and tenant-aware job isolation.
 - Add a richer dashboard with filtering and replay controls.
 
-## Portfolio Note
 
-This is a portfolio backend infrastructure project. It focuses on clear architecture, operational behavior, testability, and interview-ready code rather than artificial scale or unnecessary framework complexity.
 
