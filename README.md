@@ -1,14 +1,21 @@
 # Distributed Task Queue
 
-A production-style backend infrastructure project that implements a Redis-backed distributed background job queue with FastAPI, worker processes, retries, priority queues, delayed execution, dead-letter handling, status tracking, and live WebSocket monitoring.
+A learning and portfolio implementation of a Redis-backed background job queue with a
+FastAPI API, worker processes, retries, priority queues, delayed execution, dead-letter
+handling, job status tracking, and WebSocket monitoring.
 
-This repository is designed as a professional engineering portfolio project. It is intentionally scoped like a simplified Celery/RQ system: small enough to understand in an interview, but complete enough to demonstrate real backend design decisions.
+The worker currently uses a deterministic **simulated task executor** for testing queue
+behavior; it does not execute real email, billing, or report-generation tasks. This
+project is not production-ready: the Docker Compose Redis service has no persistence or
+backup configuration, and the API has no authentication or tenant isolation.
 
 ## Why This Project Matters
 
 Most production systems eventually need background processing for slow, unreliable, or asynchronous work: emails, webhooks, report generation, imports, model inference, billing events, and cleanup jobs. A task queue sits at the center of those workflows and has to handle ordering, failures, retries, observability, and operational safety.
 
-This project shows those concerns in a clean Python implementation with Redis as the queueing and state backend.
+This project demonstrates those concerns in a Python implementation with Redis as the
+queue and state backend. The included Compose setup is for local development; it does not
+configure a Redis data volume or backups, so job state can be lost when Redis is reset.
 
 ## Architecture Overview
 
@@ -32,7 +39,10 @@ Worker processes
 Task executor -> success, retry with backoff, or dead-letter
 ```
 
-The API accepts job submissions and stores durable job metadata in Redis. Workers run separately with `python -m app.worker`, consume high-priority jobs before medium and low, update status through the job lifecycle, and publish events used by WebSocket clients and the dashboard.
+The API accepts job submissions and stores job metadata in Redis. Each dequeue checks
+high-, medium-, then low-priority queues; this is strict priority and can delay low-priority
+jobs under sustained high-priority load. Workers run separately with `python -m app.worker`,
+update job status, and publish events used by WebSocket clients and the dashboard.
 
 ## Features
 
@@ -42,14 +52,16 @@ The API accepts job submissions and stores durable job metadata in Redis. Worker
 - Worker process with configurable concurrency.
 - Retry handling with exponential backoff.
 - Dead-letter queue for permanently failed jobs.
-- Job lifecycle states: `queued`, `delayed`, `running`, `succeeded`, `failed`, `retrying`, `dead`.
+- Job status model: `queued`, `delayed`, `running`, `succeeded`, `failed`, `retrying`,
+  and `dead`. The simulated worker sends failures through `retrying` and then `dead`
+  when retries are exhausted.
 - Rich job metadata including timestamps, attempts, payload, priority, and error messages.
 - WebSocket endpoint for live job updates.
 - Browser dashboard at `/dashboard`.
 - Structured JSON logging with `structlog`.
 - Docker and Docker Compose setup.
 - Pytest suite using isolated fake Redis.
-- GitHub Actions CI for linting and tests.
+- GitHub Actions CI runs Ruff and pytest on Python 3.11 and 3.12 for pushes and pull requests to `main`.
 
 ## Tech Stack
 
@@ -93,6 +105,7 @@ distributed-task-queue/
   docker-compose.yml
   pyproject.toml
   README.md
+  LICENSE
   .env.example
   .gitignore
 ```
@@ -232,7 +245,7 @@ Live updates are published to Redis Pub/Sub and retained in a short Redis event 
 - WebSocket endpoint: `ws://localhost:8000/ws/jobs`
 - Dashboard: `http://localhost:8000/dashboard`
 
-The dashboard shows total jobs, queued jobs, running jobs, succeeded jobs, failed/retrying jobs, dead-letter jobs, and recent job events.
+The dashboard shows the number of recently tracked jobs, ready queue counts, delayed jobs, running/succeeded/failed jobs from the retained recent-job window, dead-letter jobs, and recent job events. The `total_jobs` field is capped by `RECENT_JOBS_LIMIT`; it is not an all-time job count.
 
 ## Testing
 

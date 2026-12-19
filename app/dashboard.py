@@ -50,7 +50,7 @@ def dashboard_html() -> HTMLResponse:
       const metrics = document.getElementById("metrics");
       const events = document.getElementById("events");
       const labels = {
-        total_jobs: "Total jobs",
+        total_jobs: "Recent jobs",
         queued_jobs: "Queued",
         running_jobs: "Running",
         succeeded_jobs: "Succeeded",
